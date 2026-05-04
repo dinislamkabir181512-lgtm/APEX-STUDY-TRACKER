@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user statistics and settings",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "totalStudyMinutes": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "completedSessions": { "type": "number" },
+        "lastStudyDate": { "type": "number" },
+        "rank": { "type": "string" },
+        "points": { "type": "number" }
+      },
+      "required": ["name", "points", "rank"]
+    },
+    "StudySession": {
+      "title": "Study Session",
+      "description": "A single study session record",
+      "type": "object",
+      "properties": {
+        "startTime": { "type": "number" },
+        "duration": { "type": "number" },
+        "type": { "type": "string" },
+        "subject": { "type": "string" },
+        "completed": { "type": "boolean" }
+      }
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A study goal",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "dueDate": { "type": "number" },
+        "type": { "type": "string" }
+      }
+    },
+    "Revision": {
+      "title": "Revision",
+      "description": "A spaced repetition revision item",
+      "type": "object",
+      "properties": {
+        "goalId": { "type": "string" },
+        "goalTitle": { "type": "string" },
+        "scheduledDate": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "stage": { "type": "number" }
+      }
+    },
+    "TimerSettings": {
+      "title": "Timer Settings",
+      "description": "Custom timer durations",
+      "type": "object",
+      "properties": {
+        "pomodoro": { "type": "number" },
+        "deepWork": { "type": "number" },
+        "break": { "type": "number" }
+      }
+    },
+    "ExamRecord": {
+      "title": "Exam Record",
+      "description": "A record of an exam score and performance",
+      "type": "object",
+      "properties": {
+        "date": { "type": "number" },
+        "score": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "type": { "type": "string", "enum": ["regular", "top"] },
+        "subject": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["date", "score", "totalScore", "type", "subject"]
+    },
+    "Holiday": {
+      "title": "Holiday",
+      "description": "A period marked as a holiday to pause penalties and streaks",
+      "type": "object",
+      "properties": {
+        "startDate": { "type": "number" },
+        "endDate": { "type": "number" },
+        "reason": { "type": "string" }
+      },
+      "required": ["startDate", "endDate"]
+    },
+    "Quest": {
+      "title": "Quest",
+      "description": "A daily quest challenge",
+      "type": "object",
+      "properties": {
+        "list": { "type": "array" },
+        "lastUpdated": { "type": "number" }
+      }
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A knowledge nugget in the library",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "tags": { "type": "array" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "CountdownEvent": {
+      "title": "Countdown Event",
+      "description": "An event with a countdown",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "date": { "type": "number" },
+        "category": { "type": "string", "enum": ["exam", "deadline", "milestone", "other"] },
+        "color": { "type": "string" }
+      },
+      "required": ["title", "date", "category", "color"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile and stats"
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": "StudySession",
+      "description": "User study sessions"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "User study goals"
+    },
+    "/users/{userId}/revisions/{revisionId}": {
+      "schema": "Revision",
+      "description": "User revision tasks"
+    },
+    "/users/{userId}/settings/timer": {
+      "schema": "TimerSettings",
+      "description": "User timer settings"
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": "ExamRecord",
+      "description": "User exam records"
+    },
+    "/users/{userId}/holidays/{holidayId}": {
+      "schema": "Holiday",
+      "description": "User holiday records"
+    },
+    "/users/{userId}/quests/{questId}": {
+      "schema": "Quest",
+      "description": "User daily quests"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": "Note",
+      "description": "User library notes"
+    },
+    "/users/{userId}/countdown/{eventId}": {
+      "schema": "CountdownEvent",
+      "description": "User countdown events"
+    }
+  }
+}
