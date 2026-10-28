@@ -631,9 +631,9 @@ export default function TearOffCalendar({
 
       {/* VIEW: TEAR PAD */}
       {activeTab === 'pad' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Target Event Selector & Companion Sidebar */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="order-2 lg:order-1 lg:col-span-5 space-y-4 sm:space-y-6">
             {/* Target Milestone Selector */}
             <div className="bg-[#0F0F11] border border-white/5 rounded-[32px] p-6 space-y-5">
               <div className="flex items-center justify-between">
@@ -844,10 +844,10 @@ export default function TearOffCalendar({
             </div>
           </div>
 
-          {/* THE REAL-LIFE PHYSICAL TEAR-OFF CALENDAR MOUNT (COMPACT UP TO DAYS REMAINING) */}
-          <div className="lg:col-span-7 flex flex-col items-center justify-start">
+          {/* THE REAL-LIFE PHYSICAL TEAR-OFF CALENDAR MOUNT */}
+          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col items-center justify-start w-full">
             {/* Wooden Backboard (Mahogany / Walnut Texture) */}
-            <div className="w-full max-w-md relative p-4 sm:p-6 rounded-[36px] bg-gradient-to-b from-[#2E180E] via-[#241209] to-[#170B05] border-4 border-[#3D2114] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.95)]">
+            <div className="w-full max-w-sm sm:max-w-md relative p-3 sm:p-6 rounded-3xl sm:rounded-[36px] bg-gradient-to-b from-[#2E180E] via-[#241209] to-[#170B05] border-4 border-[#3D2114] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.95)]">
               {/* Wood Grain Highlights & Bevel */}
               <div className="absolute inset-0 rounded-[32px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-900/20 via-transparent to-black/40 pointer-events-none" />
 

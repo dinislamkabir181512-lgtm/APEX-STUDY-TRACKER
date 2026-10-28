@@ -228,51 +228,51 @@ export default function CountdownCalendar({
   const pastEvents = sortedEvents.filter(e => differenceInDays(startOfDay(new Date(e.date)), today) < 0).reverse();
 
   return (
-    <div className="max-w-6xl mx-auto space-y-12 pb-20">
+    <div className="max-w-6xl mx-auto space-y-6 sm:space-y-12 pb-12 sm:pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
         <div className="space-y-1">
-          <h2 className="text-4xl font-black text-white tracking-tight uppercase italic flex items-center gap-4">
-            <Hourglass className="text-rose-500 w-10 h-10 animate-pulse" />
+          <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight uppercase italic flex items-center gap-2.5 sm:gap-4">
+            <Hourglass className="text-rose-500 w-7 h-7 sm:w-10 sm:h-10 animate-pulse shrink-0" />
             Countdown <span className="text-rose-500">Forge</span>
           </h2>
-          <p className="text-slate-500 font-medium">Keep your eyes on the horizon. Every second counts.</p>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">Keep your eyes on the horizon. Every second counts.</p>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button 
             onClick={handleOpenTimelineAdd}
-            className="px-6 py-4 bg-white/5 border border-white/10 text-white font-black rounded-2xl hover:bg-white/10 transition-all flex items-center gap-3 group"
+            className="px-3 py-2.5 sm:px-6 sm:py-4 bg-white/5 border border-white/10 text-white font-black text-xs sm:text-sm rounded-xl sm:rounded-2xl hover:bg-white/10 transition-all flex items-center justify-center gap-2 sm:gap-3 group"
           >
-            <Layers size={20} className="group-hover:rotate-12 transition-transform" />
-            NEW SEASON
+            <Layers size={16} className="group-hover:rotate-12 transition-transform shrink-0" />
+            <span>NEW SEASON</span>
           </button>
           <button 
             onClick={handleOpenAdd}
-            className="px-8 py-4 bg-rose-600 hover:bg-rose-500 text-white font-black rounded-2xl shadow-lg shadow-rose-500/20 transition-all flex items-center gap-3 group"
+            className="px-3 py-2.5 sm:px-8 sm:py-4 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm rounded-xl sm:rounded-2xl shadow-lg shadow-rose-500/20 transition-all flex items-center justify-center gap-2 sm:gap-3 group"
           >
-            <Plus size={20} className="group-hover:rotate-90 transition-transform" />
-            ADD EVENT
+            <Plus size={16} className="group-hover:rotate-90 transition-transform shrink-0" />
+            <span>ADD EVENT</span>
           </button>
         </div>
       </div>
 
       {/* System Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-2 bg-[#0F0F11] border border-white/5 rounded-3xl">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-4 p-1.5 sm:p-2 bg-[#0F0F11] border border-white/5 rounded-2xl sm:rounded-3xl">
+        <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setSystemMode('tear_off')}
             className={cn(
-              "px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2.5",
+              "px-3 py-2.5 sm:px-6 sm:py-3.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2.5",
               systemMode === 'tear_off'
                 ? "bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-lg shadow-rose-600/30"
                 : "text-slate-400 hover:text-white bg-white/5"
             )}
           >
-            <Scissors size={16} />
-            Tear-Off Calendar System
-            <span className="text-[9px] bg-white/20 text-white px-2 py-0.5 rounded-full font-bold ml-1">
+            <Scissors size={14} className="shrink-0" />
+            <span className="truncate">Tear-Off</span>
+            <span className="hidden sm:inline text-[9px] bg-white/20 text-white px-2 py-0.5 rounded-full font-bold ml-1">
               NEW
             </span>
           </button>
@@ -281,14 +281,14 @@ export default function CountdownCalendar({
             type="button"
             onClick={() => setSystemMode('classic')}
             className={cn(
-              "px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2.5",
+              "px-3 py-2.5 sm:px-6 sm:py-3.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2.5",
               systemMode === 'classic'
                 ? "bg-white/15 text-white shadow-lg"
                 : "text-slate-400 hover:text-white bg-white/5"
             )}
           >
-            <Layers size={16} />
-            Seasons & Deadlines ({events.length + timelineSeasons.length})
+            <Layers size={14} className="shrink-0" />
+            <span className="truncate">Classic Grid ({events.length + timelineSeasons.length})</span>
           </button>
         </div>
 

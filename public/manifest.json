@@ -8,13 +8,13 @@
   "theme_color": "#0A0A0A",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/apexstudy192/192/192",
+      "src": "/assets/aistudio/file_00000000d84c82108d1d6d3ab51d4749_ed9eef82.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "https://picsum.photos/seed/apexstudy512/512/512",
+      "src": "/assets/aistudio/file_00000000d84c82108d1d6d3ab51d4749_ed9eef82.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

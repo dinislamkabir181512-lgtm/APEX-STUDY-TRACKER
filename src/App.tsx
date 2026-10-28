@@ -19,7 +19,13 @@ import {
   AlertTriangle,
   Hourglass,
   CalendarDays,
-  Moon
+  Moon,
+  Smartphone,
+  Monitor,
+  MoreHorizontal,
+  X,
+  ChevronUp,
+  CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
@@ -120,6 +126,31 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [deviceMode, setDeviceMode] = useState<'responsive' | 'phone_frame'>(() => {
+    try {
+      return (localStorage.getItem('apex_device_mode') as 'responsive' | 'phone_frame') || 'responsive';
+    } catch {
+      return 'responsive';
+    }
+  });
+  const [isMobileScreen, setIsMobileScreen] = useState(false);
+  const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileScreen(window.innerWidth < 768);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const handleDeviceModeToggle = (mode: 'responsive' | 'phone_frame') => {
+    setDeviceMode(mode);
+    try {
+      localStorage.setItem('apex_device_mode', mode);
+    } catch {}
+  };
   const [user] = useState<AppUser>(() => {
     let localUid = 'apex_user_default';
     try {
@@ -747,22 +778,60 @@ export default function App() {
   };
 
 
+  const isFramedOnPC = !isMobileScreen && deviceMode === 'phone_frame';
+
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-slate-200 font-sans selection:bg-rose-500/30 overflow-x-hidden">
+    <div className={cn(
+      "min-h-screen bg-[#0A0A0A] text-slate-200 font-sans selection:bg-rose-500/30 overflow-x-hidden",
+      isFramedOnPC ? "flex flex-col items-center justify-start bg-[#070709]" : ""
+    )}>
       <CyberBackground />
-      
-      {/* Sidebar Navigation */}
-      <nav className={cn(
-        "fixed left-0 top-0 h-full bg-[#0F0F0F]/80 backdrop-blur-2xl border-r border-white/5 flex flex-col z-50 transition-all duration-500",
-        "w-20 md:w-64",
-        isFocusMode ? "-translate-x-full" : "translate-x-0 shadow-2xl shadow-black"
-      )}>
-        <div className="p-6 flex items-center gap-3">
-          <div className="w-10 h-10 bg-rose-500 rounded-xl flex items-center justify-center shadow-lg shadow-rose-500/20">
-            <BrainCircuit className="text-white w-6 h-6" />
+
+      {/* Top PC Control Bar when in Phone Frame Simulation */}
+      {isFramedOnPC && (
+        <header className="w-full bg-[#0E0E12]/95 backdrop-blur-xl border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between z-50 sticky top-0 shadow-xl">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-rose-500 rounded-xl flex items-center justify-center text-white shadow-md shadow-rose-500/20">
+              <Smartphone size={18} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-white">Phone Shape Simulation Mode</span>
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/30">
+                  390 × 844 · Mobile Ratio
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 font-medium hidden sm:block">Testing mobile compact layout on desktop. Real phones automatically display this full-screen.</p>
+            </div>
           </div>
-          <span className="hidden md:block font-bold text-xl tracking-tighter text-white">APEX<span className="text-rose-500">STUDY</span></span>
-        </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleDeviceModeToggle('responsive')}
+              className="px-3.5 py-1.5 sm:px-4 sm:py-2 bg-white/10 hover:bg-white/15 text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all border border-white/10 shadow-sm"
+            >
+              <Monitor size={14} />
+              <span>Switch to PC View</span>
+            </button>
+          </div>
+        </header>
+      )}
+      
+      {/* Sidebar Navigation - only visible on Desktop PC when not in Phone Frame */}
+      {!isFramedOnPC && (
+        <nav className={cn(
+          "hidden md:flex fixed left-0 top-0 h-full bg-[#0F0F0F]/80 backdrop-blur-2xl border-r border-white/5 flex-col z-50 transition-all duration-500 w-64",
+          isFocusMode ? "-translate-x-full" : "translate-x-0 shadow-2xl shadow-black"
+        )}>
+          <div className="p-6 flex items-center gap-3">
+            <img 
+              src="/assets/aistudio/file_00000000d84c82108d1d6d3ab51d4749_ed9eef82.png" 
+              alt="Apex Study Logo" 
+              className="w-10 h-10 rounded-xl object-contain shadow-lg shadow-rose-500/25 ring-1 ring-white/10"
+            />
+            <span className="font-bold text-xl tracking-tighter text-white">APEX<span className="text-rose-500">STUDY</span></span>
+          </div>
 
         <div className="flex-1 px-4 space-y-2 mt-8">
           <NavItem 
@@ -900,42 +969,127 @@ export default function App() {
           </div>
         </div>
       </nav>
+      )}
 
-      {/* Main Content */}
-      <main className={cn(
-        "min-h-screen transition-all duration-500 relative z-10",
-        isFocusMode ? "pl-0" : "pl-20 md:pl-64"
+      {/* Main Content Area / Phone Chassis Container */}
+      <div className={cn(
+        "flex-1 w-full transition-all duration-300",
+        isFramedOnPC ? "flex items-center justify-center py-6 sm:py-8 px-4" : ""
       )}>
-        <header className={cn(
-          "h-20 border-b border-white/5 flex items-center justify-between px-8 sticky top-0 bg-[#0A0A0A]/40 backdrop-blur-md z-40 transition-all duration-500",
-          isFocusMode ? "-translate-y-full" : "translate-y-0"
+        {/* Phone Chassis (Active when in Phone Frame Simulation on PC) */}
+        <div className={cn(
+          "w-full transition-all duration-300",
+          isFramedOnPC 
+            ? "relative w-[390px] h-[844px] max-h-[92vh] bg-[#0A0A0A] rounded-[50px] border-[10px] border-[#202024] shadow-[0_30px_90px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.12)] ring-1 ring-white/10 overflow-hidden flex flex-col select-none" 
+            : ""
         )}>
-          <div className="flex items-center gap-4">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-white/5 rounded-full border border-white/10">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">System Online</span>
+          {/* Top Notch / Dynamic Island (Only in Phone Frame) */}
+          {isFramedOnPC && (
+            <div className="h-6 w-full bg-[#0A0A0A] shrink-0 flex items-center justify-center pt-1.5 z-50">
+              <div className="w-24 h-4 bg-black rounded-full flex items-center justify-end px-2 border border-white/15">
+                <div className="w-2 h-2 rounded-full bg-[#151518] border border-white/20" />
+              </div>
             </div>
-            <div>
-              <h1 className="text-lg font-black text-white uppercase italic tracking-tight">{activeTab.replace('_', ' ')}</h1>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{format(new Date(), 'EEEE, MMMM do')}</p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/5">
-              <Flame className="w-4 h-4 text-orange-500" />
-              <span className="text-sm font-bold text-white">{stats.streakDays} Day Streak</span>
-            </div>
-            <button 
-              onClick={() => setIsSettingsOpen(true)}
-              className="p-2 hover:bg-white/5 rounded-full transition-colors"
-            >
-              <Settings className="w-5 h-5 text-slate-400" />
-            </button>
-          </div>
-        </header>
+          )}
 
-        <div className="p-8 max-w-7xl mx-auto">
+          {/* Scrollable Viewport */}
+          <div className={cn(
+            "flex-1 flex flex-col relative",
+            isFramedOnPC ? "overflow-y-auto overflow-x-hidden scrollbar-none" : ""
+          )}>
+            <main className={cn(
+              "min-h-screen transition-all duration-500 relative z-10 flex flex-col flex-1",
+              isFocusMode ? "pl-0" : (!isFramedOnPC ? "pl-0 md:pl-64" : "pl-0")
+            )}>
+              {/* Header */}
+              <header className={cn(
+                "h-14 md:h-20 border-b border-white/5 flex items-center justify-between px-3.5 sm:px-6 md:px-8 sticky top-0 bg-[#0A0A0A]/85 backdrop-blur-md z-30 transition-all duration-500",
+                isFocusMode ? "-translate-y-full" : "translate-y-0"
+              )}>
+                {/* Left: Mobile Brand OR Desktop Active Tab Info */}
+                <div className="flex items-center gap-3">
+                  {/* Mobile Brand (visible on mobile screens or in phone frame) */}
+                  <div className={cn("flex items-center gap-2", isFramedOnPC ? "flex" : "md:hidden")}>
+                    <img 
+                      src="/assets/aistudio/file_00000000d84c82108d1d6d3ab51d4749_ed9eef82.png" 
+                      alt="Apex Study Logo" 
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shadow-md shadow-rose-500/25 ring-1 ring-white/10"
+                    />
+                    <span className="font-bold text-sm sm:text-base tracking-tighter text-white">APEX<span className="text-rose-500">STUDY</span></span>
+                  </div>
+
+                  {/* Desktop Active Tab Info (hidden in mobile / phone frame) */}
+                  <div className={cn("hidden items-center gap-4", !isFramedOnPC && "md:flex")}>
+                    <div className="flex items-center gap-2 px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">System Online</span>
+                    </div>
+                    <div>
+                      <h1 className="text-lg font-black text-white uppercase italic tracking-tight">{activeTab.replace('_', ' ')}</h1>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{format(new Date(), 'EEEE, MMMM do')}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Right: Device Mode Toggle (Desktop), Streak, Settings */}
+                <div className="flex items-center gap-2 sm:gap-4 md:gap-6">
+                  {/* PC View / Phone Shape Toggle (Only visible on Desktop screen) */}
+                  {!isMobileScreen && !isFramedOnPC && (
+                    <div className="hidden lg:flex items-center p-1 bg-white/5 rounded-xl border border-white/10 text-xs">
+                      <button 
+                        type="button"
+                        onClick={() => handleDeviceModeToggle('responsive')}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all text-xs",
+                          deviceMode === 'responsive' 
+                            ? "bg-rose-500 text-white shadow-md shadow-rose-500/20" 
+                            : "text-slate-400 hover:text-white"
+                        )}
+                        title="Full PC Desktop View"
+                      >
+                        <Monitor size={14} />
+                        <span>PC View</span>
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => handleDeviceModeToggle('phone_frame')}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all text-xs",
+                          deviceMode === 'phone_frame' 
+                            ? "bg-rose-500 text-white shadow-md shadow-rose-500/20" 
+                            : "text-slate-400 hover:text-white"
+                        )}
+                        title="Phone Shape Simulation (Mobile Ratio)"
+                      >
+                        <Smartphone size={14} />
+                        <span>Phone Shape</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Streak Indicator */}
+                  <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1 sm:py-2 bg-white/5 rounded-full border border-white/5">
+                    <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-500 shrink-0" />
+                    <span className="text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                      {stats.streakDays} <span className="hidden sm:inline">Day Streak</span><span className="sm:hidden">d</span>
+                    </span>
+                  </div>
+
+                  {/* Settings Trigger */}
+                  <button 
+                    onClick={() => setIsSettingsOpen(true)}
+                    className="p-1.5 sm:p-2 hover:bg-white/5 rounded-full transition-colors text-slate-400 hover:text-white"
+                    title="Settings"
+                  >
+                    <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </button>
+                </div>
+              </header>
+
+              <div className={cn(
+                "max-w-7xl mx-auto w-full transition-all duration-300",
+                isFramedOnPC ? "p-3 pb-24" : "p-3 sm:p-6 md:p-8 pb-24 md:pb-8"
+              )}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -1023,6 +1177,263 @@ export default function App() {
           </AnimatePresence>
         </div>
       </main>
+    </div>
+
+    {/* Bottom Home Indicator (in Phone Frame mode) */}
+    {isFramedOnPC && (
+      <div className="h-3.5 bg-[#0A0A0A] shrink-0 flex items-center justify-center z-50">
+        <div className="w-28 h-1 bg-white/30 rounded-full" />
+      </div>
+    )}
+
+    {/* Mobile Bottom Navigation Bar */}
+    <nav className={cn(
+      "z-40 bg-[#0E0E12]/95 backdrop-blur-xl border-t border-white/10 px-2 py-1 flex items-center justify-around",
+      isFramedOnPC ? "absolute bottom-3.5 inset-x-0" : "fixed bottom-0 inset-x-0 md:hidden",
+      isFocusMode && "hidden"
+    )}>
+      <MobileNavItem 
+        icon={<LayoutDashboard size={19} />} 
+        label="Home" 
+        active={activeTab === 'dashboard'} 
+        onClick={() => setActiveTab('dashboard')} 
+      />
+      <MobileNavItem 
+        icon={<TimerIcon size={19} />} 
+        label="Timer" 
+        active={activeTab === 'timer'} 
+        onClick={() => setActiveTab('timer')} 
+      />
+      <MobileNavItem 
+        icon={<Hourglass size={19} />} 
+        label="Calendar" 
+        active={activeTab === 'countdown' || activeTab === 'calendar_stats'} 
+        onClick={() => setActiveTab('countdown')} 
+      />
+      <MobileNavItem 
+        icon={<GraduationCap size={19} />} 
+        label="Exams" 
+        active={activeTab === 'exams'} 
+        onClick={() => setActiveTab('exams')} 
+      />
+      <MobileNavItem 
+        icon={<MoreHorizontal size={19} />} 
+        label="More" 
+        active={isMobileMoreOpen || ['goals', 'revisions', 'rank', 'hof', 'motivation', 'zen_garden', 'quests', 'analytics'].includes(activeTab)} 
+        onClick={() => setIsMobileMoreOpen(true)} 
+        badge={goals.filter(g => !g.completed).length + revisions.filter(r => !r.completed).length}
+      />
+    </nav>
+  </div>
+</div>
+
+{/* Mobile More Features Drawer */}
+<AnimatePresence>
+  {isMobileMoreOpen && (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 backdrop-blur-sm">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="absolute inset-0"
+        onClick={() => setIsMobileMoreOpen(false)}
+      />
+      
+      <motion.div 
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%' }}
+        transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+        className={cn(
+          "relative z-10 w-full max-w-lg bg-[#111115] border-t border-white/10 rounded-t-[32px] p-5 pb-8 shadow-2xl flex flex-col max-h-[85vh]",
+          isFramedOnPC && "max-w-[390px] absolute bottom-0 rounded-t-[32px]"
+        )}
+      >
+        <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
+        
+        <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
+              {stats.rank[0]}
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">{stats.name}</h3>
+              <p className="text-[10px] text-slate-400 font-medium">{stats.rank} · {stats.points.toLocaleString()} pts</p>
+            </div>
+          </div>
+          <button 
+            type="button"
+            onClick={() => setIsMobileMoreOpen(false)}
+            className="p-1.5 rounded-full bg-white/5 text-slate-400 hover:text-white"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto space-y-2 pr-1 max-h-[60vh]">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 px-1">Study Tools</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('goals'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'goals' ? "bg-rose-500/15 border-rose-500/40 text-rose-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <Target size={18} className="text-rose-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Goals</span>
+                <span className="text-[10px] text-slate-500 block truncate">{goals.filter(g => !g.completed).length} pending</span>
+              </div>
+            </button>
+
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('revisions'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'revisions' ? "bg-amber-500/15 border-amber-500/40 text-amber-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <RefreshCw size={18} className="text-amber-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Revision</span>
+                <span className="text-[10px] text-slate-500 block truncate">{revisions.filter(r => !r.completed).length} items</span>
+              </div>
+            </button>
+
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('calendar_stats'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'calendar_stats' ? "bg-rose-500/15 border-rose-500/40 text-rose-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <CalendarDays size={18} className="text-rose-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Calendar Stats</span>
+                <span className="text-[10px] text-slate-500 block truncate">Heatmap & log</span>
+              </div>
+            </button>
+
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('analytics'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'analytics' ? "bg-blue-500/15 border-blue-500/40 text-blue-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <BarChart3 size={18} className="text-blue-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Analytics</span>
+                <span className="text-[10px] text-slate-500 block truncate">Deep focus</span>
+              </div>
+            </button>
+          </div>
+
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 px-1 pt-2">Progress & Rank</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('rank'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'rank' ? "bg-purple-500/15 border-purple-500/40 text-purple-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <Award size={18} className="text-purple-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Rank System</span>
+                <span className="text-[10px] text-slate-500 block truncate">{stats.rank}</span>
+              </div>
+            </button>
+
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('hof'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'hof' ? "bg-amber-500/15 border-amber-500/40 text-amber-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <Trophy size={18} className="text-amber-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Hall of Fame</span>
+                <span className="text-[10px] text-slate-500 block truncate">Best streaks</span>
+              </div>
+            </button>
+
+            <button 
+              type="button"
+              onClick={() => { setActiveTab('motivation'); setIsMobileMoreOpen(false); }}
+              className={cn(
+                "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                activeTab === 'motivation' ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <BookOpen size={18} className="text-emerald-400 shrink-0" />
+              <div className="truncate">
+                <span className="text-xs font-bold block truncate">Motivation</span>
+                <span className="text-[10px] text-slate-500 block truncate">Daily wisdom</span>
+              </div>
+            </button>
+
+            {stats.points >= 2500 && (
+              <button 
+                type="button"
+                onClick={() => { setActiveTab('zen_garden'); setIsMobileMoreOpen(false); }}
+                className={cn(
+                  "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                  activeTab === 'zen_garden' ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+                )}
+              >
+                <Sparkles size={18} className="text-emerald-400 shrink-0" />
+                <div className="truncate">
+                  <span className="text-xs font-bold block truncate">Zen Garden</span>
+                  <span className="text-[10px] text-slate-500 block truncate">Rest mode</span>
+                </div>
+              </button>
+            )}
+
+            {stats.points >= 7500 && (
+              <button 
+                type="button"
+                onClick={() => { setActiveTab('quests'); setIsMobileMoreOpen(false); }}
+                className={cn(
+                  "p-3 rounded-2xl border text-left flex items-center gap-3 transition-all",
+                  activeTab === 'quests' ? "bg-amber-500/15 border-amber-500/40 text-amber-400" : "bg-white/5 border-white/5 text-slate-300 hover:bg-white/10"
+                )}
+              >
+                <Zap size={18} className="text-amber-400 shrink-0" />
+                <div className="truncate">
+                  <span className="text-xs font-bold block truncate">Daily Quests</span>
+                  <span className="text-[10px] text-slate-500 block truncate">Earn points</span>
+                </div>
+              </button>
+            )}
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => { setIsSettingsOpen(true); setIsMobileMoreOpen(false); }}
+              className="w-full p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 text-slate-300 flex items-center justify-between transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <Settings size={18} className="text-slate-400" />
+                <span className="text-xs font-bold">Preferences & Timer Settings</span>
+              </div>
+              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Edit</span>
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  )}
+</AnimatePresence>
 
       {/* Global Notification */}
       <AnimatePresence>
@@ -1099,6 +1510,55 @@ function NavItem({ icon, label, active, onClick, special = false }: {
             "absolute left-0 w-1 h-8 rounded-r-full",
             special ? "bg-amber-400" : "bg-rose-500"
           )} 
+        />
+      )}
+    </button>
+  );
+}
+
+function MobileNavItem({ 
+  icon, 
+  label, 
+  active, 
+  onClick, 
+  badge 
+}: { 
+  icon: React.ReactNode; 
+  label: string; 
+  active: boolean; 
+  onClick: () => void; 
+  badge?: number;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all duration-200 relative min-w-[56px] min-h-[44px]",
+        active ? "text-rose-500 font-bold" : "text-slate-400 hover:text-slate-200"
+      )}
+    >
+      <div className={cn(
+        "relative transition-transform duration-200",
+        active ? "scale-110" : ""
+      )}>
+        {icon}
+        {badge !== undefined && badge > 0 && (
+          <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border-2 border-[#0A0A0A]">
+            {badge > 9 ? '9+' : badge}
+          </span>
+        )}
+      </div>
+      <span className={cn(
+        "text-[10px] mt-0.5 tracking-tight",
+        active ? "text-rose-500 font-black" : "text-slate-400 font-medium"
+      )}>
+        {label}
+      </span>
+      {active && (
+        <motion.div 
+          layoutId="active-mobile-indicator"
+          className="w-1 h-1 rounded-full bg-rose-500 mt-0.5"
         />
       )}
     </button>

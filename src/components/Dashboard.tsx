@@ -523,7 +523,7 @@ export default function Dashboard({ stats, sessions, goals, revisions, holidays,
       )}
 
       {/* Neural Timeline */}
-      <div className="glass-morphism rounded-[40px] p-8 relative overflow-hidden border border-white/5">
+      <div className="glass-morphism rounded-3xl sm:rounded-[40px] p-4 sm:p-6 md:p-8 relative overflow-hidden border border-white/5">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center border border-rose-500/20">
@@ -620,7 +620,7 @@ export default function Dashboard({ stats, sessions, goals, revisions, holidays,
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         <StatCard 
           icon={<Clock className="text-blue-400" />} 
           label="Total Study Time" 
@@ -647,9 +647,9 @@ export default function Dashboard({ stats, sessions, goals, revisions, holidays,
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
         {/* Activity Chart */}
-        <div className="lg:col-span-2 bg-[#0F0F0F] border border-white/5 rounded-3xl p-8">
+        <div className="lg:col-span-2 bg-[#0F0F0F] border border-white/5 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h3 className="text-lg font-bold text-white">Study Activity</h3>
@@ -910,17 +910,17 @@ export default function Dashboard({ stats, sessions, goals, revisions, holidays,
 
 function StatCard({ icon, label, value, trend }: { icon: React.ReactNode; label: string; value: string; trend: string }) {
   return (
-    <div className="glass-morphism rounded-[32px] p-6 hover:border-white/20 transition-all group relative overflow-hidden">
-      <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-white/5">
-        {icon}
+    <div className="glass-morphism rounded-2xl sm:rounded-[32px] p-3.5 sm:p-6 hover:border-white/20 transition-all group relative overflow-hidden">
+      <div className="w-8 h-8 sm:w-12 sm:h-12 bg-white/5 rounded-xl sm:rounded-2xl flex items-center justify-center mb-2.5 sm:mb-4 group-hover:scale-110 transition-transform border border-white/5">
+        {React.cloneElement(icon as React.ReactElement, { size: 18, className: (icon as React.ReactElement).props.className })}
       </div>
-      <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{label}</p>
-      <h4 className="text-2xl font-black text-white mt-1 italic uppercase tracking-tight">{value}</h4>
-      <p className="text-[10px] font-black text-emerald-400 mt-2 uppercase tracking-widest flex items-center gap-1">
-        <TrendingUp size={12} />
-        {trend}
+      <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-500 truncate">{label}</p>
+      <h4 className="text-base sm:text-2xl font-black text-white mt-1 italic uppercase tracking-tight truncate">{value}</h4>
+      <p className="text-[8px] sm:text-[10px] font-black text-emerald-400 mt-1 sm:mt-2 uppercase tracking-widest flex items-center gap-1 truncate">
+        <TrendingUp size={11} className="shrink-0" />
+        <span className="truncate">{trend}</span>
       </p>
-      <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-0 group-hover:opacity-100 transition-opacity">
         <div className="w-1 h-1 rounded-full bg-white/20" />
       </div>
     </div>
