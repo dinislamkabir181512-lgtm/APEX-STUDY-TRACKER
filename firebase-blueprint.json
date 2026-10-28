@@ -117,6 +117,50 @@
         "color": { "type": "string" }
       },
       "required": ["title", "date", "category", "color"]
+    },
+    "StudyImprovementNote": {
+      "title": "Study Improvement Note",
+      "description": "A daily progression, study audit, and reflection note with AI insights",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "progression": { "type": "string" },
+        "missingGoals": { "type": "string" },
+        "todoTasks": { "type": "string" },
+        "analysis": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "aiFeedback": {
+          "type": "object",
+          "properties": {
+            "recommendations": { "type": "string" },
+            "upgrades": { "type": "array" },
+            "betterApproach": { "type": "string" },
+            "motivation": { "type": "string" }
+          }
+        },
+        "aiGeneratedAt": { "type": "number" }
+      },
+      "required": ["title", "date", "createdAt"]
+    },
+    "SleepRecord": {
+      "title": "Sleep Record",
+      "description": "User sleep and wake up log with duration, quality, and alertness metrics",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "sleepTime": { "type": "string" },
+        "wakeTime": { "type": "string" },
+        "sleepTimestamp": { "type": "number" },
+        "wakeTimestamp": { "type": "number" },
+        "durationMinutes": { "type": "number" },
+        "quality": { "type": "string", "enum": ["poor", "fair", "good", "optimal"] },
+        "energyLevel": { "type": "number" },
+        "notes": { "type": "string" },
+        "tags": { "type": "array" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["date", "sleepTime", "wakeTime", "durationMinutes", "createdAt"]
     }
   },
   "firestore": {
@@ -159,6 +203,14 @@
     "/users/{userId}/countdown/{eventId}": {
       "schema": "CountdownEvent",
       "description": "User countdown events"
+    },
+    "/users/{userId}/improvement_notes/{noteId}": {
+      "schema": "StudyImprovementNote",
+      "description": "User daily progression, study audits, and AI strategy reflections"
+    },
+    "/users/{userId}/sleep_logs/{sleepLogId}": {
+      "schema": "SleepRecord",
+      "description": "User sleep and wake up log records"
     }
   }
 }

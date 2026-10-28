@@ -1,53 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI, Type } from "@google/genai";
 import { motion, AnimatePresence } from 'motion/react';
 import { Quote, Sparkles, RefreshCw, Brain } from 'lucide-react';
 import { cn } from '../lib/utils';
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
 interface LessonData {
   en: string;
   bn: string;
   source: string;
   type: string;
+  date?: number;
 }
 
-export default function Motivation() {
-  const [quoteData, setQuoteData] = useState<LessonData | null>(null);
+interface MotivationProps {
+  dailyQuote?: LessonData;
+}
+
+export default function Motivation({ dailyQuote }: MotivationProps) {
+  const [quoteData, setQuoteData] = useState<LessonData | null>(dailyQuote || null);
   const [language, setLanguage] = useState<'en' | 'bn'>('en');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  
   const fetchQuote = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: `Generate a short, deep, and powerful motivational quote for a student. 
-        Category: AI Logic, Success, Movies, or Anime.
-        Requirements:
-        - Max 25 words.
-        - Must be profound and focus on discipline or the "path of the warrior".
-        - Provide a high-quality Bengali translation.
-        - Returns JSON: { "en": "quote", "bn": "bengali translation", "source": "author/media", "type": "category" }`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              en: { type: Type.STRING },
-              bn: { type: Type.STRING },
-              source: { type: Type.STRING },
-              type: { type: Type.STRING }
-            },
-            required: ["en", "bn", "source", "type"]
-          }
-        }
-      });
-      
-      const data = JSON.parse(response.text || '{}') as LessonData;
+      const resp = await fetch('/api/daily-quote');
+      const data = await resp.json();
       setQuoteData(data);
     } catch (err) {
       console.error(err);
@@ -58,8 +37,12 @@ export default function Motivation() {
   };
 
   useEffect(() => {
-    fetchQuote();
-  }, []);
+    if (dailyQuote) {
+      setQuoteData(dailyQuote);
+    } else {
+      fetchQuote();
+    }
+  }, [dailyQuote]);
 
   return (
     <div className="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] space-y-12">

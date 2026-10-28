@@ -17,12 +17,14 @@ import {
   BarChart3,
   Globe,
   AlertTriangle,
-  Hourglass
+  Hourglass,
+  CalendarDays,
+  Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
 import { handleFirestoreError, OperationType } from './lib/firestore-errors';
-import { Rank, StudySession, Goal, UserStats, TimerSettings, RevisionItem, ExamRecord, Holiday, CountdownEvent } from './types';
+import { Rank, StudySession, Goal, UserStats, TimerSettings, RevisionItem, ExamRecord, Holiday, CountdownEvent, TimelineSeason, TimelineObjective, SleepRecord } from './types';
 import { 
   format, 
   isToday, 
@@ -41,11 +43,6 @@ import {
   endOfMonth
 } from 'date-fns';
 import { 
-  onAuthStateChanged, 
-  signInWithPopup, 
-  signOut 
-} from 'firebase/auth';
-import { 
   doc, 
   onSnapshot, 
   setDoc, 
@@ -57,7 +54,8 @@ import {
   orderBy,
   writeBatch
 } from 'firebase/firestore';
-import { auth, db, googleProvider, User } from './firebase';
+import { db, AppUser } from './firebase';
+import { GoogleGenAI, Type } from "@google/genai";
 
 import AIAssistant from './components/AIAssistant';
 import Library from './components/Library';
@@ -65,6 +63,7 @@ import ZenGarden from './components/ZenGarden';
 import Quests from './components/Quests';
 import Analytics from './components/Analytics';
 import GlobalArena from './components/GlobalArena';
+import CalendarStats from './components/CalendarStats';
 
 // Components
 import Dashboard from './components/Dashboard';
@@ -117,12 +116,30 @@ function CyberBackground() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'timer' | 'goals' | 'rank' | 'hof' | 'motivation' | 'revisions' | 'zen_garden' | 'ai_assistant' | 'library' | 'quests' | 'analytics' | 'global_arena' | 'exams' | 'countdown'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'timer' | 'goals' | 'rank' | 'hof' | 'motivation' | 'revisions' | 'zen_garden' | 'ai_assistant' | 'library' | 'quests' | 'analytics' | 'global_arena' | 'exams' | 'countdown' | 'global_wisdom' | 'calendar_stats'>('dashboard');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthReady, setIsAuthReady] = useState(false);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [user] = useState<AppUser>(() => {
+    let localUid = 'apex_user_default';
+    try {
+      const saved = localStorage.getItem('apex_local_user_id');
+      if (saved) {
+        localUid = saved;
+      } else {
+        localUid = 'apex_user_' + Math.random().toString(36).substring(2, 10);
+        localStorage.setItem('apex_local_user_id', localUid);
+      }
+    } catch {
+      // fallback
+    }
+    return {
+      uid: localUid,
+      displayName: 'Elite Scholar',
+      email: null
+    };
+  });
+  const [isAuthReady] = useState(true);
   
   // State
   const [sessions, setSessions] = useState<StudySession[]>([]);
@@ -131,6 +148,15 @@ export default function App() {
   const [exams, setExams] = useState<ExamRecord[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [countdownEvents, setCountdownEvents] = useState<CountdownEvent[]>([]);
+  const [timelineSeasons, setTimelineSeasons] = useState<TimelineSeason[]>([]);
+  const [sleepLogs, setSleepLogs] = useState<SleepRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('focusforge_sleep_records');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [timerSettings, setTimerSettings] = useState<TimerSettings>({
     pomodoro: 25,
     deepWork: 50,
@@ -145,15 +171,6 @@ export default function App() {
     rank: 'Novice',
     points: 0
   });
-
-  // Auth Listener
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setIsAuthReady(true);
-    });
-    return () => unsubscribe();
-  }, []);
 
   // Real-time Data Sync
   useEffect(() => {
@@ -241,6 +258,28 @@ export default function App() {
       handleFirestoreError(error, OperationType.LIST, `users/${user.uid}/countdown`);
     });
 
+    // Sync Timeline Seasons
+    const timelinesQuery = query(collection(db, 'users', user.uid, 'timelines'), orderBy('startDate', 'asc'));
+    const timelinesUnsub = onSnapshot(timelinesQuery, (snap) => {
+      setTimelineSeasons(snap.docs.map(d => ({ id: d.id, ...d.data() } as TimelineSeason)));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, `users/${user.uid}/timelines`);
+    });
+
+    // Sync Sleep Logs
+    const sleepQuery = query(collection(db, 'users', user.uid, 'sleep_logs'), orderBy('date', 'desc'));
+    const sleepUnsub = onSnapshot(sleepQuery, (snap) => {
+      const logs = snap.docs.map(d => ({ id: d.id, ...d.data() } as SleepRecord));
+      setSleepLogs(logs);
+      try {
+        localStorage.setItem('focusforge_sleep_records', JSON.stringify(logs));
+      } catch (e) {
+        console.error(e);
+      }
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, `users/${user.uid}/sleep_logs`);
+    });
+
     return () => {
       statsUnsub();
       settingsUnsub();
@@ -250,6 +289,8 @@ export default function App() {
       examsUnsub();
       holidaysUnsub();
       countdownUnsub();
+      timelinesUnsub();
+      sleepUnsub();
     };
   }, [user]);
 
@@ -280,26 +321,35 @@ export default function App() {
         }
       }
 
-      // 2. Check Missed Goals & Carry Over
-      const missedGoals = goals.filter(g => !g.completed && startOfDay(new Date(g.dueDate)) < startOfDay(new Date()));
-      missedGoals.forEach(g => {
-        if (!g.penaltyApplied) {
-          totalPenalty += 30;
-          penaltyApplied = true;
-        }
-        
-        let newDueDate = Date.now();
-        if (g.type === 'weekly') {
-          newDueDate = endOfWeek(new Date(), { weekStartsOn: 1 }).getTime();
-        } else if (g.type === 'monthly') {
-          newDueDate = endOfMonth(new Date()).getTime();
-        }
+      // 2. Check Missed Goals
+      const now = new Date();
+      const todayStart = startOfDay(now);
 
-        // Carry over: Update dueDate to today and mark as carriedOver
+      const missedGoals = goals.filter(g => {
+        if (g.completed || g.penaltyApplied) return false;
+        
+        const goalDate = new Date(g.dueDate);
+        if (g.type === 'daily') {
+          // Daily goals: Penalize if the day has passed
+          return startOfDay(goalDate) < todayStart;
+        } else if (g.type === 'weekly') {
+          // Weekly goals: Penalize if the week has passed
+          return endOfWeek(goalDate, { weekStartsOn: 1 }) < todayStart;
+        } else if (g.type === 'monthly') {
+          // Monthly goals: Penalize if the month has passed
+          return endOfMonth(goalDate) < todayStart;
+        }
+        return false;
+      });
+
+      missedGoals.forEach(g => {
+        totalPenalty += 30;
+        penaltyApplied = true;
+        
+        // Mark as penalized so we don't double-charge
         batch.update(doc(db, 'users', user.uid, 'goals', g.id), { 
-          dueDate: newDueDate,
-          penaltyApplied: true, // Mark that penalty was applied for the original day
-          carriedOver: true
+          penaltyApplied: true,
+          // We don't change the dueDate anymore, it stays in the past to mark it as unfinished
         });
       });
 
@@ -310,6 +360,22 @@ export default function App() {
         batch.update(doc(db, 'users', user.uid, 'revisions', r.id), { penaltyApplied: true });
         penaltyApplied = true;
       });
+
+      // 4. Daily Quote Auto-Refresh
+      const todayDate = startOfDay(new Date()).getTime();
+      if (!stats.dailyQuote || stats.dailyQuote.date !== todayDate) {
+        try {
+          const response = await fetch('/api/daily-quote');
+          const quoteData = await response.json();
+          
+          batch.update(doc(db, 'users', user.uid), {
+            dailyQuote: { ...quoteData, date: todayDate }
+          });
+          penaltyApplied = true; // Use this to trigger batch commit
+        } catch (err) {
+          console.error("Failed to fetch daily quote:", err);
+        }
+      }
 
       if (penaltyApplied) {
         const newPoints = Math.max(0, stats.points - totalPenalty);
@@ -326,9 +392,6 @@ export default function App() {
     const timeout = setTimeout(checkPenalties, 5000); // Delay to ensure data is loaded
     return () => clearTimeout(timeout);
   }, [user, isAuthReady, stats.lastStudyDate, stats.lastPenaltyDate, goals, revisions]);
-
-  const handleLogin = () => signInWithPopup(auth, googleProvider);
-  const handleLogout = () => signOut(auth);
 
   // Goal Refresh Logic - Removed broken local filter
 
@@ -504,6 +567,48 @@ export default function App() {
     await deleteDoc(doc(db, 'users', user.uid, 'countdown', id));
   };
 
+  const updateCountdownEvent = async (id: string, event: Partial<CountdownEvent>) => {
+    if (!user) return;
+    await updateDoc(doc(db, 'users', user.uid, 'countdown', id), event);
+  };
+
+  const addTimelineSeason = async (season: Omit<TimelineSeason, 'id'>) => {
+    if (!user) return;
+    await addDoc(collection(db, 'users', user.uid, 'timelines'), season);
+  };
+
+  const updateTimelineSeason = async (id: string, season: Partial<TimelineSeason>) => {
+    if (!user) return;
+    await updateDoc(doc(db, 'users', user.uid, 'timelines', id), season);
+  };
+
+  const deleteTimelineSeason = async (id: string) => {
+    if (!user) return;
+    await deleteDoc(doc(db, 'users', user.uid, 'timelines', id));
+  };
+
+  const toggleTimelineObjective = async (timelineId: string, objectiveId: string) => {
+    if (!user) return;
+    const timeline = timelineSeasons.find(t => t.id === timelineId);
+    if (!timeline) return;
+
+    const newObjectives = timeline.objectives.map(obj => 
+      obj.id === objectiveId ? { ...obj, completed: !obj.completed } : obj
+    );
+
+    await updateDoc(doc(db, 'users', user.uid, 'timelines', timelineId), {
+      objectives: newObjectives
+    });
+
+    // Reward points for completing objective
+    const originalObj = timeline.objectives.find(o => o.id === objectiveId);
+    if (originalObj && !originalObj.completed) {
+      await updateDoc(doc(db, 'users', user.uid), {
+        points: stats.points + 50
+      });
+    }
+  };
+
   const toggleGoal = async (id: string) => {
     if (!user) return;
     const goal = goals.find(g => g.id === id);
@@ -592,32 +697,55 @@ export default function App() {
     await batch.commit();
   };
 
-  if (!isAuthReady) {
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
-        <div className="w-16 h-16 border-4 border-rose-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const handleSaveSleepLog = async (record: Omit<SleepRecord, 'id'>, existingId?: string) => {
+    if (!user) {
+      const id = existingId || `local_${Date.now()}`;
+      const newLogs = existingId 
+        ? sleepLogs.map(l => l.id === existingId ? { id, ...record } : l)
+        : [{ id, ...record }, ...sleepLogs];
+      setSleepLogs(newLogs);
+      try {
+        localStorage.setItem('focusforge_sleep_records', JSON.stringify(newLogs));
+      } catch (e) {
+        console.error(e);
+      }
+      setNotification({ message: 'Sleep record saved locally!', type: 'success' });
+      return;
+    }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center p-4">
-        <div className="w-24 h-24 bg-rose-500 rounded-3xl flex items-center justify-center shadow-2xl shadow-rose-500/20 mb-8">
-          <BrainCircuit className="text-white w-12 h-12" />
-        </div>
-        <h1 className="text-4xl font-black text-white tracking-tighter mb-4">APEX<span className="text-rose-500">STUDY</span></h1>
-        <p className="text-slate-500 text-center max-w-sm mb-12 font-medium">Sync your elite study environment across all devices in real-time.</p>
-        <button 
-          onClick={handleLogin}
-          className="px-12 py-5 bg-white text-black rounded-2xl font-black shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4"
-        >
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-6 h-6" alt="Google" />
-          LOGIN WITH GOOGLE
-        </button>
-      </div>
-    );
-  }
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'users', user.uid, 'sleep_logs', existingId), record);
+        setNotification({ message: 'Sleep log updated successfully!', type: 'success' });
+      } else {
+        await addDoc(collection(db, 'users', user.uid, 'sleep_logs'), record);
+        setNotification({ message: 'Sleep & wake-up time logged!', type: 'success' });
+      }
+    } catch (e) {
+      handleFirestoreError(e, existingId ? OperationType.UPDATE : OperationType.CREATE, `users/${user.uid}/sleep_logs`);
+    }
+  };
+
+  const handleDeleteSleepLog = async (id: string) => {
+    if (!user) {
+      const newLogs = sleepLogs.filter(l => l.id !== id);
+      setSleepLogs(newLogs);
+      try {
+        localStorage.setItem('focusforge_sleep_records', JSON.stringify(newLogs));
+      } catch (e) {
+        console.error(e);
+      }
+      setNotification({ message: 'Sleep record removed', type: 'success' });
+      return;
+    }
+    try {
+      await deleteDoc(doc(db, 'users', user.uid, 'sleep_logs', id));
+      setNotification({ message: 'Sleep record removed', type: 'success' });
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, `users/${user.uid}/sleep_logs/${id}`);
+    }
+  };
+
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-slate-200 font-sans selection:bg-rose-500/30 overflow-x-hidden">
@@ -672,6 +800,13 @@ export default function App() {
             label="Countdown" 
             active={activeTab === 'countdown'} 
             onClick={() => setActiveTab('countdown')} 
+          />
+          <NavItem 
+            icon={<CalendarDays className="text-rose-500" />} 
+            label="Calendar Stats" 
+            active={activeTab === 'calendar_stats'} 
+            onClick={() => setActiveTab('calendar_stats')} 
+            special
           />
           
           {/* Unlocked Features */}
@@ -750,13 +885,6 @@ export default function App() {
               onClick={() => setActiveTab('hof')} 
               special
             />
-            <button 
-              onClick={handleLogout}
-              className="w-full flex items-center gap-4 p-3 rounded-xl transition-all duration-200 text-slate-400 hover:bg-white/5 hover:text-rose-500 mt-2"
-            >
-              <RefreshCw className="w-[22px] h-[22px]" />
-              <span className="hidden md:block font-medium text-sm">Logout</span>
-            </button>
           </div>
         </div>
 
@@ -825,6 +953,8 @@ export default function App() {
                   holidays={holidays}
                   countdownEvents={countdownEvents}
                   onNavigateToRevisions={() => setActiveTab('revisions')}
+                  onNavigateToCalendarStats={() => setActiveTab('calendar_stats')}
+                  onNavigateToCountdown={() => setActiveTab('countdown')}
                   onClearPenalty={async () => {
                     if (user) {
                       await updateDoc(doc(db, 'users', user.uid), { lastPenaltyAmount: null });
@@ -849,7 +979,7 @@ export default function App() {
               {activeTab === 'revisions' && <Revisions revisions={revisions} toggleRevision={toggleRevision} />}
               {activeTab === 'rank' && <RankSystem stats={stats} />}
               {activeTab === 'hof' && <HallOfFame sessions={sessions} goals={goals} />}
-              {activeTab === 'motivation' && <Motivation countdownEvents={countdownEvents} />}
+              {activeTab === 'motivation' && <Motivation dailyQuote={stats.dailyQuote} />}
               {activeTab === 'zen_garden' && <ZenGarden />}
               {activeTab === 'ai_assistant' && <AIAssistant />}
               {activeTab === 'library' && <Library />}
@@ -865,7 +995,30 @@ export default function App() {
               )}
               {activeTab === 'global_arena' && <GlobalArena points={stats.points} />}
               {activeTab === 'exams' && <Exams exams={exams} addExam={addExam} goals={goals} holidays={holidays} />}
-              {activeTab === 'countdown' && <CountdownCalendar events={countdownEvents} addEvent={addCountdownEvent} deleteEvent={deleteCountdownEvent} />}
+              {activeTab === 'countdown' && (
+                <CountdownCalendar 
+                  events={countdownEvents} 
+                  addEvent={addCountdownEvent} 
+                  updateEvent={updateCountdownEvent}
+                  deleteEvent={deleteCountdownEvent} 
+                  timelineSeasons={timelineSeasons}
+                  addTimeline={addTimelineSeason}
+                  updateTimeline={updateTimelineSeason}
+                  deleteTimeline={deleteTimelineSeason}
+                  toggleObjective={toggleTimelineObjective}
+                  sleepLogs={sleepLogs}
+                  onSaveSleepLog={handleSaveSleepLog}
+                />
+              )}
+              {activeTab === 'calendar_stats' && (
+                <CalendarStats 
+                  sessions={sessions}
+                  goals={goals}
+                  revisions={revisions}
+                  exams={exams}
+                  stats={stats}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>

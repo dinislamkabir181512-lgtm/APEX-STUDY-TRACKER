@@ -30,6 +30,13 @@ export interface UserStats {
   lastPenaltyAmount?: number | null;
   rank: Rank;
   points: number;
+  dailyQuote?: {
+    en: string;
+    bn: string;
+    source: string;
+    type: string;
+    date: number;
+  };
 }
 
 export interface TimerSettings {
@@ -65,6 +72,22 @@ export interface Holiday {
   reason?: string;
 }
 
+export interface TimelineObjective {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
+export interface TimelineSeason {
+  id: string;
+  title: string;
+  startDate: number;
+  endDate: number;
+  color: string;
+  icon: string;
+  objectives: TimelineObjective[];
+}
+
 export interface CountdownEvent {
   id: string;
   title: string;
@@ -72,3 +95,19 @@ export interface CountdownEvent {
   category: 'exam' | 'deadline' | 'milestone' | 'other';
   color: string;
 }
+
+export interface SleepRecord {
+  id: string;
+  date: string; // YYYY-MM-DD representing the wake date / night session
+  sleepTime: string; // HH:mm format, e.g. "23:30"
+  wakeTime: string; // HH:mm format, e.g. "06:30"
+  sleepTimestamp: number;
+  wakeTimestamp: number;
+  durationMinutes: number; // total minutes slept
+  quality?: 'poor' | 'fair' | 'good' | 'optimal';
+  energyLevel?: 1 | 2 | 3 | 4 | 5; // morning alertness (1 = exhausted, 5 = peak focus)
+  notes?: string;
+  tags?: string[];
+  createdAt: number;
+}
+

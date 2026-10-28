@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Goal, Holiday } from '../types';
-import { Plus, CheckCircle2, Circle, Trash2, Target, Calendar, Zap, Edit2, Check, Plane } from 'lucide-react';
+import { Plus, CheckCircle2, Circle, Trash2, Target, Calendar, Zap, Edit2, Check, Plane, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
-import { format, isToday, isSameWeek, isSameMonth, isSameDay, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
+import { format, isToday, isSameWeek, isSameMonth, isSameDay, isWithinInterval, startOfDay, endOfDay, endOfWeek, endOfMonth } from 'date-fns';
 
 interface GoalsProps {
   goals: Goal[];
@@ -14,31 +14,153 @@ interface GoalsProps {
   updateGoal: (id: string, title: string) => void;
 }
 
-export default function Goals({ goals, holidays, toggleGoal, addGoal, deleteGoal, updateGoal }: GoalsProps) {
+interface GoalItemProps {
+  key?: string;
+  goal: Goal;
+  toggleGoal: (id: string) => void;
+  deleteGoal: (id: string) => void;
+  startEditing: (goal: Goal) => void;
+  editingId: string | null;
+  editValue: string;
+  setEditValue: (v: string) => void;
+  saveEdit: (id: string) => void;
+  isArchived?: boolean;
+}
+
+function GoalItem({ 
+  goal, 
+  toggleGoal, 
+  deleteGoal, 
+  startEditing, 
+  editingId, 
+  editValue, 
+  setEditValue, 
+  saveEdit,
+  isArchived = false
+}: GoalItemProps) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 20 }}
+      className={cn(
+        "group flex items-center gap-4 p-5 rounded-2xl border transition-all duration-300",
+        goal.completed 
+          ? "bg-emerald-500/5 border-emerald-500/20 opacity-60" 
+          : isArchived 
+            ? "bg-rose-500/5 border-rose-500/20 hover:border-rose-500/40"
+            : "bg-[#0F0F0F] border-white/5 hover:border-white/10"
+      )}
+    >
+      <button 
+        onClick={() => toggleGoal(goal.id)}
+        disabled={isArchived && !goal.completed}
+        className={cn(
+          "w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all",
+          goal.completed 
+            ? "bg-emerald-500 border-emerald-500 text-white" 
+            : isArchived 
+              ? "border-rose-500/50 text-rose-500"
+              : "border-slate-600 hover:border-rose-500"
+        )}
+      >
+        {goal.completed ? <CheckCircle2 size={14} /> : isArchived && <AlertTriangle size={12} />}
+      </button>
+      
+      <div className="flex-1 min-w-0">
+        {editingId === goal.id ? (
+          <div className="flex items-center gap-2">
+            <input 
+              type="text" 
+              value={editValue}
+              onChange={(e) => setEditValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && saveEdit(goal.id)}
+              autoFocus
+              className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1 text-white focus:outline-none focus:border-rose-500/50 font-medium"
+            />
+            <button 
+              onClick={() => saveEdit(goal.id)}
+              className="p-1 text-emerald-500 hover:bg-emerald-500/10 rounded-md"
+            >
+              <Check size={16} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className={cn(
+              "font-bold transition-all uppercase tracking-tight",
+              goal.completed ? "line-through text-slate-500" : isArchived ? "text-rose-200" : "text-white"
+            )}>
+              {goal.title}
+            </p>
+            <p className={cn(
+              "text-[10px] font-black uppercase tracking-widest mt-1",
+              isArchived ? "text-rose-500/60" : "text-slate-600"
+            )}>
+              {isArchived ? "Missed Objective • Penalty Applied" : `Due ${format(goal.dueDate, 'MMM d, h:mm a')}`}
+            </p>
+          </>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+        {!isArchived && (
+          <button 
+            onClick={() => startEditing(goal)}
+            className="p-2 text-slate-600 hover:text-blue-400 transition-all"
+          >
+            <Edit2 size={18} />
+          </button>
+        )}
+        <button 
+          onClick={() => deleteGoal(goal.id)}
+          className="p-2 text-slate-600 hover:text-rose-500 transition-all"
+        >
+          <Trash2 size={18} />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function Goals({ 
+  goals, 
+  holidays, 
+  toggleGoal, 
+  addGoal, 
+  deleteGoal, 
+  updateGoal 
+}: GoalsProps) {
   const [newGoal, setNewGoal] = useState('');
   const [activeFilter, setActiveFilter] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
 
-  const filteredGoals = goals.filter(g => {
+  const now = new Date();
+
+  const activeGoals = goals.filter(g => {
     if (g.type !== activeFilter) return false;
-    const now = new Date();
     const goalDate = new Date(g.dueDate);
     
-    if (g.type === 'daily') {
-      // Show if it's for today OR if it's incomplete (should have been carried over by App.tsx)
-      return isToday(goalDate) || !g.completed;
-    }
-    if (g.type === 'weekly') {
-      return isSameWeek(goalDate, now, { weekStartsOn: 1 }) || !g.completed;
-    }
-    if (g.type === 'monthly') {
-      return isSameMonth(goalDate, now) || !g.completed;
-    }
-    return true;
+    if (g.type === 'daily') return isToday(goalDate);
+    if (g.type === 'weekly') return isSameWeek(goalDate, now, { weekStartsOn: 1 });
+    if (g.type === 'monthly') return isSameMonth(goalDate, now);
+    return false;
   });
-  const completedCount = filteredGoals.filter(g => g.completed).length;
-  const totalCount = filteredGoals.length;
+
+  const archiveGoals = goals.filter(g => {
+    if (g.type !== activeFilter || g.completed) return false;
+    const goalDate = new Date(g.dueDate);
+    
+    if (g.type === 'daily') return !isToday(goalDate) && startOfDay(goalDate) < startOfDay(now);
+    if (g.type === 'weekly') return !isSameWeek(goalDate, now, { weekStartsOn: 1 }) && endOfWeek(goalDate, { weekStartsOn: 1 }) < startOfDay(now);
+    if (g.type === 'monthly') return !isSameMonth(goalDate, now) && endOfMonth(goalDate) < startOfDay(now);
+    return false;
+  });
+
+  const completedCount = activeGoals.filter(g => g.completed).length;
+  const totalCount = activeGoals.length;
   const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -173,92 +295,62 @@ export default function Goals({ goals, holidays, toggleGoal, addGoal, deleteGoal
       </form>
 
       {/* Goals List */}
-      <div className="space-y-3">
-        <AnimatePresence mode="popLayout">
-          {filteredGoals.map((goal) => (
-            <motion.div
-              key={goal.id}
-              layout
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              className={cn(
-                "group flex items-center gap-4 p-5 rounded-2xl border transition-all duration-300",
-                goal.completed 
-                  ? "bg-emerald-500/5 border-emerald-500/20 opacity-60" 
-                  : "bg-[#0F0F0F] border-white/5 hover:border-white/10"
-              )}
-            >
-              <button 
-                onClick={() => toggleGoal(goal.id)}
-                className={cn(
-                  "w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all",
-                  goal.completed 
-                    ? "bg-emerald-500 border-emerald-500 text-white" 
-                    : "border-slate-600 hover:border-rose-500"
-                )}
-              >
-                {goal.completed && <CheckCircle2 size={14} />}
-              </button>
-              
-              <div className="flex-1 min-w-0">
-                {editingId === goal.id ? (
-                  <div className="flex items-center gap-2">
-                    <input 
-                      type="text" 
-                      value={editValue}
-                      onChange={(e) => setEditValue(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && saveEdit(goal.id)}
-                      autoFocus
-                      className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1 text-white focus:outline-none focus:border-rose-500/50"
-                    />
-                    <button 
-                      onClick={() => saveEdit(goal.id)}
-                      className="p-1 text-emerald-500 hover:bg-emerald-500/10 rounded-md"
-                    >
-                      <Check size={16} />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <p className={cn(
-                      "font-medium text-white transition-all",
-                      goal.completed ? "line-through text-slate-500" : ""
-                    )}>
-                      {goal.title}
-                    </p>
-                    <p className="text-xs text-slate-600 mt-1">
-                      Added {format(goal.dueDate, 'MMM d, h:mm a')}
-                    </p>
-                  </>
-                )}
+      <div className="space-y-8">
+        {/* Active Goals */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-4 px-2">
+            <h3 className="text-xs font-black text-slate-500 uppercase tracking-[0.3em]">Current Objectives</h3>
+            <div className="flex-1 h-px bg-white/5" />
+          </div>
+          <div className="space-y-3">
+            <AnimatePresence mode="popLayout">
+              {activeGoals.map((goal) => (
+                <GoalItem 
+                  key={goal.id} 
+                  goal={goal} 
+                  toggleGoal={toggleGoal} 
+                  deleteGoal={deleteGoal} 
+                  startEditing={startEditing} 
+                  editingId={editingId} 
+                  editValue={editValue} 
+                  setEditValue={setEditValue} 
+                  saveEdit={saveEdit} 
+                />
+              ))}
+            </AnimatePresence>
+            {activeGoals.length === 0 && (
+              <div className="text-center py-12 bg-white/5 rounded-3xl border border-dashed border-white/10">
+                <p className="text-slate-500 font-medium text-sm italic">No {activeFilter} missions active.</p>
               </div>
+            )}
+          </div>
+        </div>
 
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                <button 
-                  onClick={() => startEditing(goal)}
-                  className="p-2 text-slate-600 hover:text-blue-400 transition-all"
-                >
-                  <Edit2 size={18} />
-                </button>
-                <button 
-                  onClick={() => deleteGoal(goal.id)}
-                  className="p-2 text-slate-600 hover:text-rose-500 transition-all"
-                >
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-
-        {filteredGoals.length === 0 && (
-          <div className="text-center py-20 bg-white/5 rounded-3xl border border-dashed border-white/10">
-            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Target className="text-slate-600 w-8 h-8" />
+        {/* Archive Goals (Unfinished) */}
+        {archiveGoals.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-4 px-2">
+              <h3 className="text-xs font-black text-rose-500/60 uppercase tracking-[0.3em]">Unfinished Archive</h3>
+              <div className="flex-1 h-px bg-rose-500/10" />
             </div>
-            <p className="text-slate-500 font-medium">No {activeFilter} goals yet.</p>
-            <p className="text-xs text-slate-600 mt-1">Add one to start tracking your progress.</p>
+            <div className="space-y-3">
+              <AnimatePresence mode="popLayout">
+                {archiveGoals.map((goal) => (
+                  <GoalItem 
+                    key={goal.id} 
+                    goal={goal} 
+                    toggleGoal={toggleGoal} 
+                    deleteGoal={deleteGoal} 
+                    startEditing={startEditing} 
+                    editingId={editingId} 
+                    editValue={editValue} 
+                    setEditValue={setEditValue} 
+                    saveEdit={saveEdit} 
+                    isArchived
+                  />
+                ))}
+              </AnimatePresence>
+            </div>
           </div>
         )}
       </div>

@@ -32,6 +32,7 @@ import {
   Activity,
   Sparkles,
   Plane,
+  Flame,
   Hourglass as HourglassIcon
 } from 'lucide-react';
 import { format, subDays, startOfDay, endOfDay, isSameDay, getDate, getMonth, getDay, isToday, isSameWeek, isSameMonth, isWithinInterval, isAfter, differenceInDays } from 'date-fns';
@@ -50,11 +51,13 @@ interface DashboardProps {
   holidays: Holiday[];
   countdownEvents: CountdownEvent[];
   onNavigateToRevisions: () => void;
+  onNavigateToCalendarStats?: () => void;
+  onNavigateToCountdown?: () => void;
   onClearPenalty: () => void;
   onFreshStart: () => void;
 }
 
-export default function Dashboard({ stats, sessions, goals, revisions, holidays, countdownEvents, onNavigateToRevisions, onClearPenalty, onFreshStart }: DashboardProps) {
+export default function Dashboard({ stats, sessions, goals, revisions, holidays, countdownEvents, onNavigateToRevisions, onNavigateToCalendarStats, onNavigateToCountdown, onClearPenalty, onFreshStart }: DashboardProps) {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showFreshStartConfirm, setShowFreshStartConfirm] = useState(false);
@@ -234,23 +237,31 @@ export default function Dashboard({ stats, sessions, goals, revisions, holidays,
         </div>
 
         {nextEvent && (
-          <div className="glass-morphism rounded-[40px] p-8 flex flex-col justify-center relative overflow-hidden group">
+          <div 
+            onClick={onNavigateToCountdown}
+            className="glass-morphism rounded-[40px] p-8 flex flex-col justify-center relative overflow-hidden group cursor-pointer hover:border-white/20 transition-all"
+          >
             <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity pointer-events-none">
               <HourglassIcon size={120} style={{ color: nextEvent.color }} />
             </div>
             
             <div className="relative z-10 space-y-4">
-              <div className="flex items-center gap-3">
-                <div 
-                  className="w-10 h-10 rounded-xl flex items-center justify-center border"
-                  style={{ backgroundColor: `${nextEvent.color}10`, borderColor: `${nextEvent.color}20`, color: nextEvent.color }}
-                >
-                  <HourglassIcon size={20} />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div 
+                    className="w-10 h-10 rounded-xl flex items-center justify-center border"
+                    style={{ backgroundColor: `${nextEvent.color}10`, borderColor: `${nextEvent.color}20`, color: nextEvent.color }}
+                  >
+                    <HourglassIcon size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Upcoming Milestone</p>
+                    <h4 className="text-white font-bold tracking-tight truncate max-w-[150px]">{nextEvent.title}</h4>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Upcoming Milestone</p>
-                  <h4 className="text-white font-bold tracking-tight truncate max-w-[150px]">{nextEvent.title}</h4>
-                </div>
+                <span className="text-[9px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider group-hover:bg-rose-500 group-hover:text-white transition-all">
+                  Tear Pad
+                </span>
               </div>
 
               <div className="pt-2">
@@ -355,6 +366,38 @@ export default function Dashboard({ stats, sessions, goals, revisions, holidays,
             </button>
             <div className="absolute -bottom-6 -right-6 text-8xl font-black text-amber-500/[0.03] select-none pointer-events-none italic tracking-tighter">
               CARRY
+            </div>
+          </motion.div>
+        )}
+
+        {onNavigateToCalendarStats && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={onNavigateToCalendarStats}
+            className="cursor-pointer group relative p-6 rounded-[32px] bg-gradient-to-r from-rose-500/10 via-amber-500/5 to-transparent border border-rose-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 overflow-hidden hover:border-rose-500/40 transition-all shadow-xl"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-rose-500/20 border border-rose-500/30 rounded-2xl flex items-center justify-center shadow-lg shadow-rose-500/10 group-hover:scale-110 transition-transform">
+                <Flame className="text-rose-500 w-6 h-6 animate-pulse" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-white tracking-tight uppercase italic flex items-center gap-2">
+                  Passion & Efficiency Calendar
+                  <span className="text-[10px] bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full border border-rose-500/30 not-italic font-bold">
+                    Day • Week • Month • Year
+                  </span>
+                </h3>
+                <p className="text-slate-400 font-medium text-xs">
+                  Analyze your daily time utilization, bio-rhythms, and 365-day passion heatmaps.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-black text-rose-400 group-hover:text-rose-300 uppercase tracking-wider whitespace-nowrap">
+              Open Calendar Stats <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
+            </div>
+            <div className="absolute -bottom-6 -right-6 text-8xl font-black text-rose-500/[0.03] select-none pointer-events-none italic tracking-tighter">
+              PASSION
             </div>
           </motion.div>
         )}

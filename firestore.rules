@@ -1,117 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 0. Global Safety Net
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // ===============================================================
-    // HELPERS
-    // ===============================================================
-    function isSignedIn() {
-      return request.auth != null;
-    }
-    
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function incoming() {
-      return request.resource.data;
-    }
-
-    function existing() {
-      return resource.data;
-    }
-
-    // ===============================================================
-    // ENTITY VALIDATION
-    // ===============================================================
-
-    function isValidUserProfile(data) {
-      return data.name is string && data.name.size() <= 100 &&
-             data.points is number &&
-             data.rank is string && data.rank.size() <= 50;
-    }
-
-    function isValidStudySession(data) {
-      return data.duration is number &&
-             data.subject is string && data.subject.size() <= 200 &&
-             data.type is string &&
-             data.startTime is number;
-    }
-
-    // ===============================================================
-    // RULES
-    // ===============================================================
-
-    // User Profile & Leaderboard
     match /users/{userId} {
-      // Allow any signed in user to see profiles (Crucial for Global Arena)
-      allow get, list: if isSignedIn();
-      
-      // Update stats and name
-      allow create, update: if isOwner(userId) && isValidUserProfile(incoming());
+      allow read, write: if true;
 
-      // ===============================================================
-      // SUB-COLLECTIONS (Scoped to individual user)
-      // ===============================================================
-      
-      // Sessions
-      match /sessions/{id} {
-        allow read: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidStudySession(incoming());
-        allow update: if isOwner(userId) && (
-          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'duration'])
-        );
-        allow delete: if isOwner(userId);
-      }
-
-      // Settings
-      match /settings/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Goals
-      match /goals/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Revisions
-      match /revisions/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Exams
-      match /exams/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Holidays
-      match /holidays/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Quests
-      match /quests/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Notes
-      match /notes/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Countdown
-      match /countdown/{id} {
-        allow read, write: if isOwner(userId);
-      }
-
-      // Recursive catch-all for any missed sub-collections under a user
       match /{allSubcollections=**} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if true;
       }
+    }
+
+    match /{document=**} {
+      allow read, write: if true;
     }
   }
 }

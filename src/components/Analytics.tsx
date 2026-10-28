@@ -34,9 +34,6 @@ import {
 } from 'recharts';
 import { StudySession, Goal, RevisionItem, ExamRecord } from '../types';
 import { format, subDays, startOfDay, isSameDay, isSameWeek, isSameMonth, startOfMinute } from 'date-fns';
-import { GoogleGenAI, Type } from "@google/genai";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
 interface AnalyticsProps {
   points: number;
@@ -60,24 +57,19 @@ export default function Analytics({ points, sessions, goals, revisions, exams }:
       const statsSummary = {
         totalSessions: sessions.length,
         totalMinutes: sessions.reduce((acc, s) => acc + s.duration, 0),
-        avgExamScore: exams.length ? exams.reduce((acc, e) => acc + (e.score / e.totalScore), 0) / exams.length * 100 : 0,
-        goalCompletion: goals.length ? goals.filter(g => g.completed).length / goals.length * 100 : 0,
-        revisionConsistency: revisions.length ? revisions.filter(r => r.completed).length / revisions.length * 100 : 0,
+        avgExamScore: exams.length ? Number((exams.reduce((acc, e) => acc + (e.score / e.totalScore), 0) / exams.length * 100).toFixed(1)) : 0,
+        goalCompletion: goals.length ? Number((goals.filter(g => g.completed).length / goals.length * 100).toFixed(1)) : 0,
+        revisionConsistency: revisions.length ? Number((revisions.filter(r => r.completed).length / revisions.length * 100).toFixed(1)) : 0,
       };
 
-      const result = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: `Analyze these student study stats and provide one profound, direct piece of advice (max 40 words) for improvement. 
-        Focus on the "Neural Path" and "Elite Discipline". 
-        Stats: 
-        - Avg Study Time: ${statsSummary.totalMinutes} total mins across ${statsSummary.totalSessions} sessions.
-        - Avg Exam Result: ${statsSummary.avgExamScore.toFixed(1)}%.
-        - Goal Completion: ${statsSummary.goalCompletion.toFixed(1)}%.
-        - Revision Rate: ${statsSummary.revisionConsistency.toFixed(1)}%.
-        
-        Output format: Direct advice only, no preamble.`,
+      const res = await fetch("/api/gemini/analytics-insight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ statsSummary })
       });
-      setAiInsight(result.text || "Discipline is the bridge between goals and accomplishment.");
+      if (!res.ok) throw new Error("Connection failed");
+      const data = await res.json();
+      setAiInsight(data.text || "Discipline is the bridge between goals and accomplishment.");
     } catch (err) {
       console.error(err);
       setAiInsight("Synthesizing neural paths... Error in transmission. Discipline is your only guide.");

@@ -10,7 +10,6 @@ import {
   BookOpen
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { GoogleGenAI } from "@google/genai";
 import { cn } from '../lib/utils';
 
 interface Message {
@@ -45,18 +44,20 @@ export default function AIAssistant() {
     setIsLoading(true);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: input,
-        config: {
-          systemInstruction: "You are an elite AI Study Assistant. Your goal is to help the user master their study subjects. Provide clear, concise, and academically rigorous explanations. Use formatting like bold text and bullet points for clarity. Encourage active recall and spaced repetition techniques.",
+      const response = await fetch("/api/gemini/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
         },
+        body: JSON.stringify({ message: input, history: messages })
       });
+      
+      if (!response.ok) throw new Error("Sage offline");
+      const data = await response.json();
 
       const assistantMessage: Message = {
         role: 'assistant',
-        content: response.text || "I'm sorry, I couldn't process that request.",
+        content: data.text || "I'm sorry, I couldn't process that request.",
         timestamp: Date.now()
       };
 
